@@ -84,3 +84,81 @@ bool Registration::issue_certificate() {
               << participant->get_name() << "." << std::endl;
     return true;
 }
+
+// ---------- Branching ----------
+bool Registration::cancel(const std::string& reason) {
+    if (status == RegistrationStatus::CANCELLED) {
+        return fail("the registration is already cancelled.");
+    }
+    if (status == RegistrationStatus::BADGE_ISSUED || status == RegistrationStatus::ATTENDED ||
+        status == RegistrationStatus::CERTIFIED) {
+        return fail("the registration cannot be cancelled after the badge is issued.");
+    }
+
+    double refund = paid_amount;
+    paid_amount = 0.0;
+    cancel_reason = reason;
+    change_status(RegistrationStatus::CANCELLED);
+    std::cout << "Registration #" << id << " was cancelled. Reason: " << reason << "." << std::endl;
+    if (refund > 0.0) {
+        std::cout << "Refund: " << refund << " USD." << std::endl;
+    }
+    return true;
+}
+
+void Registration::print_info() const {
+    std::cout << "Registration #" << id << " | " << conference->get_title()
+              << " | Status: " << status_to_string(status) << std::endl;
+    std::cout << "  Participant: ";
+    participant->print_info();
+    std::cout << "  Fee: " << fee_due << " USD | Paid: " << paid_amount << " USD" << std::endl;
+    if (!badge_number.empty()) {
+        std::cout << "  Badge: " << badge_number << std::endl;
+    }
+    if (status == RegistrationStatus::CANCELLED) {
+        std::cout << "  Cancel reason: " << cancel_reason << std::endl;
+    }
+}
+
+void Registration::print_history() const {
+    std::stack<RegistrationStatus> copy = history;
+    std::vector<RegistrationStatus> items;
+    while (!copy.empty()) {
+        items.push_back(copy.top());
+        copy.pop();
+    }
+    std::reverse(items.begin(), items.end());
+
+    std::cout << "  History: ";
+    for (std::size_t i = 0; i < items.size(); ++i) {
+        std::cout << status_to_string(items[i]);
+        if (i + 1 < items.size()) {
+            std::cout << " -> ";
+        }
+    }
+    std::cout << std::endl;
+}
+
+int Registration::get_id() const {
+    return id;
+}
+
+int Registration::get_conference_id() const {
+    return conference->get_id();
+}
+
+RegistrationStatus Registration::get_status() const {
+    return status;
+}
+
+double Registration::get_fee_due() const {
+    return fee_due;
+}
+
+double Registration::get_paid_amount() const {
+    return paid_amount;
+}
+
+std::shared_ptr<Participant> Registration::get_participant() const {
+    return participant;
+}
